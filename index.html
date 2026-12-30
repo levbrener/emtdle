@@ -17,6 +17,7 @@
     <h1>EMT'dle</h1>
     <nav>
       <button id="open-help" type="button">How to play</button>
+      <button id="open-practice" type="button">Practice</button>
       <button id="open-stats" type="button">Stats</button>
     </nav>
   </div>
@@ -24,6 +25,14 @@
 </header>
 
 <main>
+  <div id="practice-bar" class="practice-bar" hidden>
+    <p id="practice-label"></p>
+    <div class="actions">
+      <button id="pick-topic" type="button">Choose a topic</button>
+      <button id="to-today" type="button">Today's case</button>
+    </div>
+  </div>
+
   <section class="tag" aria-labelledby="patient">
     <div class="tag-head">
       <span class="hole" aria-hidden="true"></span>
@@ -39,6 +48,7 @@
       <div class="row"><label for="guess">What is the emergency?</label><span id="count"></span></div>
       <div class="combo">
         <input id="guess" type="text" role="combobox" aria-expanded="false" aria-controls="options" aria-autocomplete="list" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Start typing a diagnosis">
+        <button id="show-all" class="show-all" type="button" aria-label="Show all diagnoses" aria-expanded="false" aria-controls="options"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
         <ul id="options" role="listbox" aria-label="Diagnoses" hidden></ul>
       </div>
       <p id="msg" role="status"></p>
@@ -56,8 +66,6 @@
       <div class="actions">
         <button id="share" class="primary" type="button">Copy result</button>
         <button id="practice" type="button">Try a practice case</button>
-        <button id="pick-topic" type="button" hidden>Choose a topic</button>
-        <button id="back" type="button">Back to today's case</button>
       </div>
       <p id="next"></p>
       <p class="report"><a id="report" href="https://github.com/levbrener/emtdle/issues/new" target="_blank" rel="noopener">Report a problem with this case</a></p>
@@ -67,6 +75,13 @@
       <h3>Your guesses</h3>
       <ul id="log"></ul>
     </div>
+  </section>
+
+  <section id="hub" class="hub" aria-labelledby="hub-t" hidden>
+    <h2 id="hub-t">Practice</h2>
+    <p>Pick a topic and play as many cases as you like. Practice never uses a case from the next 30 days of daily puzzles, and it never changes your stats.</p>
+    <div id="topic-list" class="topic-list"></div>
+    <div class="actions"><button id="hub-back" type="button">Back to today's case</button></div>
   </section>
 </main>
 
@@ -95,13 +110,6 @@
   <h3>Guesses needed</h3>
   <div id="dist"></div>
   <button class="primary close" type="button">Close</button>
-</dialog>
-
-<dialog id="topics" aria-labelledby="topics-t">
-  <h2 id="topics-t">Practice by topic</h2>
-  <p>Pick a body system, or every patient under 18. Practice never uses a case from the next 30 days, so it won't spoil coming puzzles, and it never changes your stats.</p>
-  <div id="topic-list" class="topic-list"></div>
-  <button class="close" type="button">Cancel</button>
 </dialog>
 
 <dialog id="about" aria-labelledby="about-t">

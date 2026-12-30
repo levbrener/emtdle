@@ -33,8 +33,10 @@ let day, c, g, practice = false, lastPractice = 0;
 function loadDaily() {
   practice = false; day = dayNow(); c = at(day - 1);
   if (store.today?.day !== day || store.today.dx !== c.dx) store.today = { day, dx: c.dx, guesses: [] };
-  g = store.today.guesses; draw();
+  g = store.today.guesses; resetInput(); draw();
 }
+/* A new case starts with an empty box and no open list. */
+const resetInput = () => { $("guess").value = ""; closeList(); say(""); };
 /* ---- practice and topics ---- */
 /* Practice only uses cases whose daily turn is at least MIN_GAP days away, so it never spoils the coming weeks. */
 const MIN_GAP = 30;
@@ -47,7 +49,10 @@ function safePool(t) {
   for (let q = 0; q < N; q++) if ((q - today + N) % N >= MIN_GAP && inTopic(CASES[q], t)) out.push(q);
   return out;
 }
-function openTopics() {
+/* The Practice screen (#hub) takes the place of the case while it is open. */
+const main = document.querySelector("main");
+function setView(v) { main.dataset.view = v; $("hub").hidden = v !== "hub"; }
+function openHub() {
   const systems = [...new Set(CASES.map(x => x.sys))].sort();
   const choices = [["", "All topics"], ...systems.map(s => [s, s]), [PEDS, PEDS]];
   $("topic-list").replaceChildren(...choices.map(([t, label]) => {
@@ -57,15 +62,15 @@ function openTopics() {
     b.onclick = () => startPractice(t);
     return b;
   }));
-  show("topics");
+  setView("hub"); scrollTo({ top: 0 }); $("hub").tabIndex = -1; $("hub").focus({ preventScroll: true });
 }
-function startPractice(t) { topic = t; $("topics").close(); loadPractice(); }
+function startPractice(t) { topic = t; loadPractice(); }
 function loadPractice() {
   let pool = safePool(topic);
   if (!pool.length) { topic = ""; pool = safePool(""); }
   let choice;
   do choice = pool[Math.floor(Math.random() * pool.length)]; while (pool.length > 1 && choice === lastPractice);
-  lastPractice = choice; practice = true; c = at(choice); g = []; draw();
+  lastPractice = choice; practice = true; c = at(choice); g = []; resetInput(); setView("game"); draw();
   scrollTo({ top: 0 }); $("guess").focus({ preventScroll: true });
 }
 const won = () => g.at(-1)?.r === "hit";
@@ -89,7 +94,9 @@ function celebrate() {
 const LABEL = { hit: "Correct", near: "Right system", miss: "Wrong system", skip: "Skipped" };
 function draw(fresh) {
   const done = over(), shown = done ? MAX : g.length + 1;
-  $("case-no").textContent = practice ? `Practice · ${topic || "all topics"}` : `Case ${day},${new Date().toLocaleDateString("en-US", { month: "long", day: "numeric" })}`;
+  $("case-no").textContent = practice ? "Practice case" : `Case ${day}, ${new Date().toLocaleDateString("en-US", { month: "long", day: "numeric" })}`;
+  $("practice-label").textContent = `Topic: ${topic || "All topics"}`;
+  $("practice-bar").hidden = !practice;
   $("patient").textContent = c.pt;
   $("complaint").textContent = c.cc.toLowerCase();
   $("findings").replaceChildren(...c.f.map((t, i) => {
@@ -105,10 +112,9 @@ function draw(fresh) {
   if (done) {
     $("verdict").textContent = won() ? (g.length === 1 ? "Correct on the first guess" : `Correct in ${g.length} guesses`) : "Out of guesses";
     $("answer").textContent = c.dx; $("why").textContent = c.why; $("care").textContent = c.care;
-    $("share").hidden = practice; $("share").textContent = "Copy result"; $("back").hidden = !practice;
+    $("share").hidden = practice; $("share").textContent = "Copy result";
     $("report").href = "https://github.com/levbrener/emtdle/issues/new?title=" + encodeURIComponent(`${practice ? "Practice" : "Case " + day}: ${c.dx}`);
     $("practice").textContent = practice ? "Another practice case" : "Try a practice case";
-    $("pick-topic").hidden = !practice;
     tick();
   }
 }
@@ -143,17 +149,24 @@ $("form").onsubmit = e => {
   play({ name: p.name, r: p.name === c.dx ? "hit" : p.sys === c.sys ? "near" : "miss" });
 };
 $("skip").onclick = () => play({ r: "skip" });
-$("practice").onclick = () => (practice ? loadPractice() : openTopics());
-$("pick-topic").onclick = openTopics;
-$("back").onclick = () => { loadDaily(); scrollTo({ top: 0 }); };
+const toToday = () => { loadDaily(); setView("game"); scrollTo({ top: 0 }); };
+$("practice").onclick = () => (practice ? loadPractice() : openHub());
+$("open-practice").onclick = openHub;
+$("pick-topic").onclick = openHub;
+$("to-today").onclick = toToday;
+$("hub-back").onclick = toToday;
 
 /* ---- suggestions ---- */
 let hits = [], cur = -1;
-function closeList() { $("options").hidden = true; $("guess").setAttribute("aria-expanded", "false"); $("guess").removeAttribute("aria-activedescendant"); cur = -1; }
-function openList() {
-  hits = search($("guess").value); cur = -1; if (!hits.length) return closeList();
+function closeList() { $("options").hidden = true; $("guess").setAttribute("aria-expanded", "false"); $("guess").removeAttribute("aria-activedescendant"); $("show-all").setAttribute("aria-expanded", "false"); cur = -1; }
+function renderList(list) {
+  hits = list; cur = -1;
   $("options").replaceChildren(...hits.map((p, i) => { const li = el("li", p.name); li.id = "opt" + i; li.setAttribute("role", "option"); return li; }));
-  $("options").hidden = false; $("guess").setAttribute("aria-expanded", "true"); mark();
+  $("options").hidden = false; $("guess").setAttribute("aria-expanded", "true"); $("show-all").setAttribute("aria-expanded", String(list === POOL)); mark();
+}
+function openList() {
+  const list = search($("guess").value); if (!list.length) return closeList();
+  renderList(list);
 }
 function mark() {
   [...$("options").children].forEach((li, i) => li.setAttribute("aria-selected", i === cur));
@@ -171,6 +184,9 @@ $("guess").onkeydown = e => {
 };
 $("options").onpointerdown = e => e.preventDefault();
 $("options").onclick = e => { const li = e.target.closest("li"); if (li) { pick(+li.id.slice(3)); $("guess").focus({ preventScroll: true }); } };
+/* The arrow at the end of the box lists every diagnosis, or closes that list if it is already open. */
+$("show-all").onpointerdown = $("show-all").onmousedown = e => e.preventDefault();
+$("show-all").onclick = () => { if (!$("options").hidden && hits === POOL) return closeList(); $("guess").focus({ preventScroll: true }); renderList(POOL); };
 
 /* ---- share, dialogs ---- */
 $("share").onclick = async () => {
