@@ -1,0 +1,100 @@
+:root{
+  color-scheme:light dark;
+  --ground:light-dark(#0b4a9e,#06224d);
+  --on-ground:#fff;
+  --tag:light-dark(#fff,#e6ebf2);
+  --ink:#101c2e;
+  --soft:#526077;
+  --line:#c3ccd8;
+  --vest:#d9f03a;
+  --green:#157f3d; --yellow:#f4c20d; --red:#d8232a; --black:#17191d;
+}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;min-height:100vh;display:flex;flex-direction:column;background:var(--ground);color:var(--on-ground);font:400 17px/1.45 Overpass,"Highway Gothic",Arial,sans-serif;overflow-x:clip}
+h1,h2,h3,p,ul,ol,dl{margin:0;padding:0}
+ul,ol{list-style:none}
+button,input{font:inherit;color:inherit}
+button{min-height:44px;padding:9px 16px 7px;border:2px solid currentColor;border-radius:6px;background:none;font-weight:700;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--vest);outline-offset:2px}
+
+/* Vest-yellow band over ambulance chevrons */
+header{background:var(--vest);color:var(--ink)}
+.bar{max-width:1040px;margin:auto;padding:10px 16px 8px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+h1{font-size:30px;line-height:1;font-weight:900;letter-spacing:-.02em;padding-top:5px}
+nav{display:flex;gap:4px}
+nav button{border:0;padding-inline:10px}
+nav button:focus-visible{outline-color:var(--ink)}
+.chevrons{height:14px;background:repeating-linear-gradient(120deg,var(--red) 0 22px,#fff 22px 44px)}
+
+main{flex:1;width:100%;max-width:1040px;margin:auto;padding:22px 16px 32px;display:grid;gap:22px;align-content:start}
+@media(min-width:860px){main{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:40px;padding-top:40px}}
+
+/* The triage tag */
+.tag{background:var(--tag);color:var(--ink);border-radius:14px;overflow:hidden;align-self:start}
+.tag-head{padding:14px 20px 16px;position:relative}
+.hole{position:absolute;right:18px;top:16px;width:26px;height:26px;border-radius:50%;background:var(--ground);box-shadow:0 0 0 5px var(--line)}
+#case-no{color:var(--soft);font-size:15px;padding-right:50px}
+#patient{font-size:clamp(28px,7.5vw,40px);line-height:1.05;font-weight:900;letter-spacing:-.02em;margin:6px 40px 6px 0}
+.complaint{font-size:19px}
+#findings li{display:grid;grid-template-columns:46px minmax(0,1fr);border-top:2px dashed var(--line);min-height:48px}
+#findings b{display:grid;place-items:center;padding-top:3px;font-weight:900;font-size:19px;background:var(--c);color:var(--t,#fff)}
+#findings span{align-self:center;padding:11px 16px 8px;font-weight:600;line-height:1.3}
+#findings .shut{min-height:30px}
+#findings .shut b{font-size:15px}
+#findings .shut span{padding:0;height:100%;background:repeating-linear-gradient(120deg,transparent 0 7px,#0000000d 7px 14px)}
+#findings li:nth-child(1),#findings li:nth-child(2){--c:var(--green)}
+#findings li:nth-child(3),#findings li:nth-child(4){--c:var(--yellow);--t:var(--ink)}
+#findings li:nth-child(5){--c:var(--red)}
+#findings li:nth-child(6){--c:var(--black)}
+#findings .new span{animation:tear .35s ease-out}
+@keyframes tear{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}
+
+/* Guessing */
+.play{display:grid;gap:22px;align-content:start}
+form{scroll-margin-top:12px}
+.row{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:8px}
+label{font-size:21px;font-weight:900}
+.combo{position:relative}
+#guess{width:100%;height:54px;padding:4px 14px 0;border:0;border-radius:6px;background:var(--tag);color:var(--ink);font-size:18px}
+#guess::placeholder{color:var(--soft)}
+#options{margin-top:4px;max-height:236px;overflow:auto;background:var(--tag);color:var(--ink);border-radius:6px}
+#options li{padding:12px 14px 8px;min-height:44px;cursor:pointer;border-bottom:1px solid var(--line)}
+#options li[aria-selected=true],#options li:hover{background:var(--vest)}
+#msg{min-height:26px;padding-top:6px;color:var(--vest);font-weight:600}
+.actions{display:flex;flex-wrap:wrap;gap:10px}
+.primary{background:var(--vest);border-color:var(--vest);color:var(--ink)}
+h3{font-size:17px;font-weight:900;margin-bottom:4px}
+#result h2{font-size:32px;line-height:1.1;font-weight:900}
+#result:focus{outline:0}
+#result h3{margin-top:14px}
+#answer{font-size:20px;font-weight:600}
+#result .actions{margin-top:20px}
+#next{margin-top:14px}
+#log li{display:grid;grid-template-columns:20px minmax(0,1fr) auto;gap:10px;align-items:center;padding:9px 0 6px;border-top:1px solid #ffffff40}
+#log small{font-size:15px}
+i{display:block;width:20px;height:20px;border-radius:4px;border:2px solid #fff}
+.hit{background:var(--green)}.near{background:var(--yellow)}.miss{background:var(--red)}.skip{background:#8a96a8}
+
+footer{padding:18px 16px 26px;text-align:center;font-size:15px}
+footer button{border:0;text-decoration:underline;font-weight:600}
+
+dialog{width:min(440px,calc(100vw - 32px));max-height:calc(100dvh - 32px);overflow:auto;border:0;border-radius:14px;padding:24px;background:var(--tag);color:var(--ink)}
+dialog::backdrop{background:#00102bb3}
+dialog h2{font-size:28px;font-weight:900;margin-bottom:10px}
+dialog p{margin-bottom:12px}
+dialog button:focus-visible{outline-color:var(--ground)}
+.key{display:grid;gap:8px;margin-bottom:14px}
+.key li{display:flex;gap:10px;align-items:center}
+.key i{border-color:var(--ink);flex:none}
+#nums{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:18px}
+#nums div{display:flex;flex-direction:column-reverse;justify-content:flex-end}
+#nums dd{margin:0;font-size:30px;font-weight:900;line-height:1.1}
+#nums dt{font-size:14px;line-height:1.2;color:var(--soft)}
+#dist{margin-bottom:18px}
+#dist div{display:flex;align-items:center;gap:10px;margin:5px 0}
+#dist span{height:24px;padding:3px 8px 0;min-width:28px;background:var(--ground);color:#fff;font-size:15px;line-height:1.3;text-align:right;border-radius:3px}
+@media(max-width:400px){h1{font-size:26px}.bar{gap:4px}nav button{padding-inline:7px;font-size:16px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
