@@ -73,6 +73,13 @@ h3{font-size:17px;font-weight:900;margin-bottom:4px}
 #answer{font-size:20px;font-weight:600}
 #result .actions{margin-top:20px}
 #next{margin-top:14px}
+.report{margin-top:14px;font-size:15px}
+.report a{color:inherit;font-weight:600;text-underline-offset:3px}
+
+/* Confetti on a win */
+.confetti-box{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:50}
+.bit{position:absolute;top:-16px;width:9px;height:13px;border-radius:2px;animation:fall linear forwards}
+@keyframes fall{to{transform:translate(var(--dx),105vh) rotate(var(--rot))}}
 #log li{display:grid;grid-template-columns:20px minmax(0,1fr) auto;gap:10px;align-items:center;padding:9px 0 6px;border-top:1px solid #ffffff40}
 #log small{font-size:15px}
 i{display:block;width:20px;height:20px;border-radius:4px;border:2px solid #fff}

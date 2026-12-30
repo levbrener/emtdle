@@ -9,6 +9,7 @@ It is a plain static site: no build step, no dependencies, no server.
 | `cases.js` | Every case, plus the extra choices in the guess list |
 | `game.js` | Game rules, saved stats, sharing |
 | `style.css` | The look |
+| `fonts/` | The Overpass typeface, served with the site (SIL Open Font License) |
 | `check-cases.js` | Checks the case bank for mistakes |
 
 ## Run it
@@ -26,6 +27,8 @@ Cases play in file order, one per day, and loop after the last one.
 ## Hosting
 
 GitHub Pages: Settings, Pages, Deploy from a branch, `main`, `/ (root)`.
+
+Visits are counted with Cloudflare Web Analytics. The snippet is at the bottom of `index.html`, and the dashboard is in the Cloudflare account that owns the token. The About page on the site describes this to players.
 
 ## Disclaimer
 

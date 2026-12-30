@@ -36,14 +36,31 @@ function loadDaily() {
   g = store.today.guesses; draw();
 }
 function loadPractice() {
-  /* Practice uses the cases furthest from their next turn, so it never spoils the coming weeks. */
-  const span = Math.floor(CASES.length / 2); let back;
-  do back = 1 + Math.floor(Math.random() * span); while (back === lastPractice);
-  lastPractice = back; practice = true; c = at(day - 1 - back); g = []; draw();
+  /* Practice only uses cases whose daily turn is at least 30 days away, so it never spoils the coming weeks. */
+  const N = CASES.length, today = (day - 1) % N, MIN_GAP = 30;
+  const pool = [];
+  for (let q = 0; q < N; q++) if ((q - today + N) % N >= MIN_GAP) pool.push(q);
+  let pick;
+  do pick = pool[Math.floor(Math.random() * pool.length)]; while (pool.length > 1 && pick === lastPractice);
+  lastPractice = pick; practice = true; c = at(pick); g = []; draw();
   scrollTo({ top: 0 }); $("guess").focus({ preventScroll: true });
 }
 const won = () => g.at(-1)?.r === "hit";
 const over = () => won() || g.length >= MAX;
+
+/* A small confetti burst on a win. Skipped when the reader prefers less motion. */
+function celebrate() {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const colors = ["#157f3d", "#f4c20d", "#d8232a", "#d9f03a", "#ffffff"];
+  const box = el("div", null, "confetti-box");
+  for (let i = 0; i < 40; i++) {
+    const bit = el("span", null, "bit");
+    bit.style.cssText = `left:${Math.random() * 100}%;background:${colors[i % colors.length]};--dx:${(Math.random() - 0.5) * 160}px;--rot:${Math.random() * 720 - 360}deg;animation-delay:${Math.random() * 0.4}s;animation-duration:${1.8 + Math.random() * 0.9}s`;
+    box.append(bit);
+  }
+  document.body.append(box);
+  setTimeout(() => box.remove(), 3200);
+}
 
 /* ---- drawing ---- */
 const LABEL = { hit: "Correct", near: "Right system", miss: "Wrong system", skip: "Skipped" };
@@ -66,6 +83,7 @@ function draw(fresh) {
     $("verdict").textContent = won() ? (g.length === 1 ? "Correct on the first guess" : `Correct in ${g.length} guesses`) : "Out of guesses";
     $("answer").textContent = c.dx; $("why").textContent = c.why; $("care").textContent = c.care;
     $("share").hidden = practice; $("share").textContent = "Copy result"; $("back").hidden = !practice;
+    $("report").href = "https://github.com/levbrener/emtdle/issues/new?title=" + encodeURIComponent(`${practice ? "Practice" : "Case " + day}: ${c.dx}`);
     $("practice").textContent = practice ? "Another practice case" : "Try a practice case";
     tick();
   }
@@ -88,6 +106,7 @@ function play(entry) {
   if (!practice) save();
   draw(true);
   if (over()) { $("result").focus({ preventScroll: true }); $("result").scrollIntoView({ block: "nearest" }); }
+  if (won()) celebrate();
   else { say(entry.r === "near" ? `Not ${entry.name}, but you have the right body system.` : entry.r === "miss" ? `Not ${entry.name}. Check the new finding.` : "New finding revealed."); $("findings").children[g.length].scrollIntoView({ block: "nearest" }); }
 }
 const say = t => { $("msg").textContent = t; };
@@ -131,7 +150,7 @@ $("options").onclick = e => { const li = e.target.closest("li"); if (li) { pick(
 /* ---- share, dialogs ---- */
 $("share").onclick = async () => {
   const sq = { hit: "🟩", near: "🟨", miss: "🟥", skip: "⬜" };
-  const url = location.protocol === "https:" && location.hostname.endsWith("github.io") ? "\n" + location.origin + location.pathname : "";
+  const url = /^https?:$/.test(location.protocol) ? "\n" + location.origin + location.pathname : "";
   const text = `EMT'dle ${day} ${won() ? g.length : "X"}/${MAX}\n${g.map(x => sq[x.r]).join("")}${url}`;
   try { await navigator.clipboard.writeText(text); $("share").textContent = "Copied"; }
   catch { $("next").textContent = text; }
