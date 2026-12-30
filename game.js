@@ -1,6 +1,9 @@
 {
 /* Day 1 of the game: year, month (0 = January), day. Set once, then leave alone. */
 const LAUNCH = [2026, 11, 29];
+/* Where "Report a problem with this case" goes: paste a Google Form link between the quotes. While it is empty,
+   reports go to GitHub Issues. */
+const REPORT_FORM = "https://docs.google.com/forms/d/e/1FAIpQLSdCbTcRZT8bQ1dNhc4RxUMwn1aRcvbMmeqlWdY8GNowlTmLgQ/viewform";
 const MAX = 6, KEY = "emtdle";
 const $ = id => document.getElementById(id);
 const el = (tag, text, cls) => { const e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; };
@@ -115,7 +118,7 @@ function draw(fresh) {
     $("verdict").textContent = won() ? (g.length === 1 ? "Correct on the first guess" : `Correct in ${g.length} guesses`) : "Out of guesses";
     $("answer").textContent = c.dx; $("why").textContent = c.why; $("care").textContent = c.care;
     $("share").hidden = practice; $("share").textContent = "Copy result";
-    $("report").href = "https://github.com/levbrener/emtdle/issues/new?title=" + encodeURIComponent(`${practice ? "Practice" : "Case " + day}: ${c.dx}`);
+    $("report").href = REPORT_FORM || ("https://github.com/levbrener/emtdle/issues/new?title=" + encodeURIComponent(`${practice ? "Practice" : "Case " + day}: ${c.dx}`));
     $("practice").textContent = practice ? "Another practice case" : "Try a practice case";
     tick();
   }
