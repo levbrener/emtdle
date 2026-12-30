@@ -56,6 +56,7 @@
       <div class="actions">
         <button id="share" class="primary" type="button">Copy result</button>
         <button id="practice" type="button">Try a practice case</button>
+        <button id="pick-topic" type="button" hidden>Choose a topic</button>
         <button id="back" type="button">Back to today's case</button>
       </div>
       <p id="next"></p>
@@ -94,6 +95,13 @@
   <h3>Guesses needed</h3>
   <div id="dist"></div>
   <button class="primary close" type="button">Close</button>
+</dialog>
+
+<dialog id="topics" aria-labelledby="topics-t">
+  <h2 id="topics-t">Practice by topic</h2>
+  <p>Pick a body system, or every patient under 18. Practice never uses a case from the next 30 days, so it won't spoil coming puzzles, and it never changes your stats.</p>
+  <div id="topic-list" class="topic-list"></div>
+  <button class="close" type="button">Cancel</button>
 </dialog>
 
 <dialog id="about" aria-labelledby="about-t">

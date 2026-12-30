@@ -35,14 +35,37 @@ function loadDaily() {
   if (store.today?.day !== day || store.today.dx !== c.dx) store.today = { day, dx: c.dx, guesses: [] };
   g = store.today.guesses; draw();
 }
+/* ---- practice and topics ---- */
+/* Practice only uses cases whose daily turn is at least MIN_GAP days away, so it never spoils the coming weeks. */
+const MIN_GAP = 30;
+const PEDS = "Children and teens";  /* topic for patients under 18 */
+let topic = "";                     /* "" means all topics */
+const ageOf = x => /month|week/.test(x.pt) ? 0 : parseInt(x.pt, 10);
+const inTopic = (x, t) => !t ? true : t === PEDS ? ageOf(x) < 18 : x.sys === t;
+function safePool(t) {
+  const N = CASES.length, today = (day - 1) % N, out = [];
+  for (let q = 0; q < N; q++) if ((q - today + N) % N >= MIN_GAP && inTopic(CASES[q], t)) out.push(q);
+  return out;
+}
+function openTopics() {
+  const systems = [...new Set(CASES.map(x => x.sys))].sort();
+  const choices = [["", "All topics"], ...systems.map(s => [s, s]), [PEDS, PEDS]];
+  $("topic-list").replaceChildren(...choices.map(([t, label]) => {
+    const n = safePool(t).length, b = el("button", null, "topic");
+    b.type = "button"; b.disabled = n === 0;
+    b.append(el("span", label), el("small", n ? `${n} ${n === 1 ? "case" : "cases"}` : "none right now"));
+    b.onclick = () => startPractice(t);
+    return b;
+  }));
+  show("topics");
+}
+function startPractice(t) { topic = t; $("topics").close(); loadPractice(); }
 function loadPractice() {
-  /* Practice only uses cases whose daily turn is at least 30 days away, so it never spoils the coming weeks. */
-  const N = CASES.length, today = (day - 1) % N, MIN_GAP = 30;
-  const pool = [];
-  for (let q = 0; q < N; q++) if ((q - today + N) % N >= MIN_GAP) pool.push(q);
-  let pick;
-  do pick = pool[Math.floor(Math.random() * pool.length)]; while (pool.length > 1 && pick === lastPractice);
-  lastPractice = pick; practice = true; c = at(pick); g = []; draw();
+  let pool = safePool(topic);
+  if (!pool.length) { topic = ""; pool = safePool(""); }
+  let choice;
+  do choice = pool[Math.floor(Math.random() * pool.length)]; while (pool.length > 1 && choice === lastPractice);
+  lastPractice = choice; practice = true; c = at(choice); g = []; draw();
   scrollTo({ top: 0 }); $("guess").focus({ preventScroll: true });
 }
 const won = () => g.at(-1)?.r === "hit";
@@ -66,7 +89,7 @@ function celebrate() {
 const LABEL = { hit: "Correct", near: "Right system", miss: "Wrong system", skip: "Skipped" };
 function draw(fresh) {
   const done = over(), shown = done ? MAX : g.length + 1;
-  $("case-no").textContent = practice ? "Practice case" : `Case ${day}, ${new Date().toLocaleDateString("en-US", { month: "long", day: "numeric" })}`;
+  $("case-no").textContent = practice ? `Practice · ${topic || "all topics"}` : `Case ${day},${new Date().toLocaleDateString("en-US", { month: "long", day: "numeric" })}`;
   $("patient").textContent = c.pt;
   $("complaint").textContent = c.cc.toLowerCase();
   $("findings").replaceChildren(...c.f.map((t, i) => {
@@ -85,6 +108,7 @@ function draw(fresh) {
     $("share").hidden = practice; $("share").textContent = "Copy result"; $("back").hidden = !practice;
     $("report").href = "https://github.com/levbrener/emtdle/issues/new?title=" + encodeURIComponent(`${practice ? "Practice" : "Case " + day}: ${c.dx}`);
     $("practice").textContent = practice ? "Another practice case" : "Try a practice case";
+    $("pick-topic").hidden = !practice;
     tick();
   }
 }
@@ -119,7 +143,8 @@ $("form").onsubmit = e => {
   play({ name: p.name, r: p.name === c.dx ? "hit" : p.sys === c.sys ? "near" : "miss" });
 };
 $("skip").onclick = () => play({ r: "skip" });
-$("practice").onclick = loadPractice;
+$("practice").onclick = () => (practice ? loadPractice() : openTopics());
+$("pick-topic").onclick = openTopics;
 $("back").onclick = () => { loadDaily(); scrollTo({ top: 0 }); };
 
 /* ---- suggestions ---- */
