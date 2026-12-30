@@ -7,16 +7,22 @@ const el = (tag, text, cls) => { const e = document.createElement(tag); if (text
 const norm = s => s.toLowerCase().replace(/[’']/g, "").replace(/[^a-z0-9]+/g, " ").trim();
 
 /* ---- guess list ---- */
-const POOL = [
-  ...CASES.map(c => ({ name: c.dx, sys: c.sys, aka: c.aka })),
-  ...Object.entries(DECOYS).flatMap(([sys, l]) => l.map(name => ({ name, sys, aka: [] })))
-].sort((a, b) => a.name.localeCompare(b.name));
-for (const p of POOL) p.keys = [p.name, ...p.aka].map(norm);
-const exact = q => POOL.find(p => p.keys.includes(norm(q)));
+/* Daily cases are guessed from the daily list. Practice is guessed from the practice bank only, so the
+   practice screen never shows a daily answer. Both lists include the decoys. */
+const withKeys = list => {
+  const seen = new Map();
+  for (const p of list) if (!seen.has(p.name)) seen.set(p.name, { ...p, keys: [p.name, ...p.aka].map(norm) });
+  return [...seen.values()].sort((a, b) => a.name.localeCompare(b.name));
+};
+const decoyEntries = Object.entries(DECOYS).flatMap(([sys, l]) => l.map(name => ({ name, sys, aka: [] })));
+const DAILY_POOL = withKeys([...CASES.map(c => ({ name: c.dx, sys: c.sys, aka: c.aka })), ...decoyEntries]);
+const PRACTICE_POOL = withKeys([...BANK.map(c => ({ name: c.dx, sys: c.sys, aka: c.aka })), ...decoyEntries]);
+const pool = () => practice ? PRACTICE_POOL : DAILY_POOL;
+const exact = q => pool().find(p => p.keys.includes(norm(q)));
 function search(q) {
   const n = norm(q); if (!n) return [];
   const score = p => Math.min(...p.keys.map(k => k === n ? 0 : k.startsWith(n) ? 1 : (" " + k).includes(" " + n) ? 2 : k.includes(n) && n.length > 2 ? 3 : 9));
-  return POOL.map(p => [score(p), p]).filter(x => x[0] < 9).sort((a, b) => a[0] - b[0]).slice(0, 8).map(x => x[1]);
+  return pool().map(p => [score(p), p]).filter(x => x[0] < 9).sort((a, b) => a[0] - b[0]).slice(0, 8).map(x => x[1]);
 }
 
 /* ---- saved data (this browser only) ---- */
@@ -28,7 +34,7 @@ const save = () => { try { localStorage.setItem(KEY, JSON.stringify(store)); } c
 /* ---- which case ---- */
 const dayNow = () => { const d = new Date(); return Math.max(1, Math.round((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - Date.UTC(...LAUNCH)) / 864e5) + 1); };
 const at = i => CASES[((i % CASES.length) + CASES.length) % CASES.length];
-let day, c, g, practice = false, lastPractice = 0;
+let day, c, g, practice = false, lastPractice = -1;
 
 function loadDaily() {
   practice = false; day = dayNow(); c = at(day - 1);
@@ -38,25 +44,21 @@ function loadDaily() {
 /* A new case starts with an empty box and no open list. */
 const resetInput = () => { $("guess").value = ""; closeList(); say(""); };
 /* ---- practice and topics ---- */
-/* Practice only uses cases whose daily turn is at least MIN_GAP days away, so it never spoils the coming weeks. */
-const MIN_GAP = 30;
+/* Practice draws only from BANK (bank.js), which is never part of the daily schedule. Each topic has 10 cases:
+   "Children and teens" is every patient under 18; each body system is its adult (18+) cases. */
 const PEDS = "Children and teens";  /* topic for patients under 18 */
 let topic = "";                     /* "" means all topics */
 const ageOf = x => /month|week/.test(x.pt) ? 0 : parseInt(x.pt, 10);
-const inTopic = (x, t) => !t ? true : t === PEDS ? ageOf(x) < 18 : x.sys === t;
-function safePool(t) {
-  const N = CASES.length, today = (day - 1) % N, out = [];
-  for (let q = 0; q < N; q++) if ((q - today + N) % N >= MIN_GAP && inTopic(CASES[q], t)) out.push(q);
-  return out;
-}
+const inTopic = (x, t) => !t ? true : t === PEDS ? ageOf(x) < 18 : ageOf(x) >= 18 && x.sys === t;
+const bankPool = t => BANK.map((x, i) => i).filter(i => inTopic(BANK[i], t));
 /* The Practice screen (#hub) takes the place of the case while it is open. */
 const main = document.querySelector("main");
 function setView(v) { main.dataset.view = v; $("hub").hidden = v !== "hub"; }
 function openHub() {
-  const systems = [...new Set(CASES.map(x => x.sys))].sort();
+  const systems = [...new Set(BANK.map(x => x.sys))].sort();
   const choices = [["", "All topics"], ...systems.map(s => [s, s]), [PEDS, PEDS]];
   $("topic-list").replaceChildren(...choices.map(([t, label]) => {
-    const n = safePool(t).length, b = el("button", null, "topic");
+    const n = bankPool(t).length, b = el("button", null, "topic");
     b.type = "button"; b.disabled = n === 0;
     b.append(el("span", label), el("small", n ? `${n} ${n === 1 ? "case" : "cases"}` : "none right now"));
     b.onclick = () => startPractice(t);
@@ -66,11 +68,11 @@ function openHub() {
 }
 function startPractice(t) { topic = t; loadPractice(); }
 function loadPractice() {
-  let pool = safePool(topic);
-  if (!pool.length) { topic = ""; pool = safePool(""); }
+  let choices = bankPool(topic);
+  if (!choices.length) { topic = ""; choices = bankPool(""); }
   let choice;
-  do choice = pool[Math.floor(Math.random() * pool.length)]; while (pool.length > 1 && choice === lastPractice);
-  lastPractice = choice; practice = true; c = at(choice); g = []; resetInput(); setView("game"); draw();
+  do choice = choices[Math.floor(Math.random() * choices.length)]; while (choices.length > 1 && choice === lastPractice);
+  lastPractice = choice; practice = true; c = BANK[choice]; g = []; resetInput(); setView("game"); draw();
   scrollTo({ top: 0 }); $("guess").focus({ preventScroll: true });
 }
 const won = () => g.at(-1)?.r === "hit";
@@ -137,7 +139,7 @@ function play(entry) {
   draw(true);
   if (over()) { $("result").focus({ preventScroll: true }); $("result").scrollIntoView({ block: "nearest" }); }
   if (won()) celebrate();
-  else { say(entry.r === "near" ? `Not ${entry.name}, but you have the right body system.` : entry.r === "miss" ? `Not ${entry.name}. Check the new finding.` : "New finding revealed."); $("findings").children[g.length].scrollIntoView({ block: "nearest" }); }
+  else { say(entry.r === "near" ? `Not ${entry.name}, but you have the right body system.` : entry.r === "miss" ? `Not ${entry.name}. Check the new finding.` : "New finding revealed."); $("findings").children[g.length]?.scrollIntoView({ block: "nearest" }); }
 }
 const say = t => { $("msg").textContent = t; };
 $("form").onsubmit = e => {
@@ -162,7 +164,7 @@ function closeList() { $("options").hidden = true; $("guess").setAttribute("aria
 function renderList(list) {
   hits = list; cur = -1;
   $("options").replaceChildren(...hits.map((p, i) => { const li = el("li", p.name); li.id = "opt" + i; li.setAttribute("role", "option"); return li; }));
-  $("options").hidden = false; $("guess").setAttribute("aria-expanded", "true"); $("show-all").setAttribute("aria-expanded", String(list === POOL)); mark();
+  $("options").hidden = false; $("guess").setAttribute("aria-expanded", "true"); $("show-all").setAttribute("aria-expanded", String(list === pool())); mark();
 }
 function openList() {
   const list = search($("guess").value); if (!list.length) return closeList();
@@ -186,7 +188,7 @@ $("options").onpointerdown = e => e.preventDefault();
 $("options").onclick = e => { const li = e.target.closest("li"); if (li) { pick(+li.id.slice(3)); $("guess").focus({ preventScroll: true }); } };
 /* The arrow at the end of the box lists every diagnosis, or closes that list if it is already open. */
 $("show-all").onpointerdown = $("show-all").onmousedown = e => e.preventDefault();
-$("show-all").onclick = () => { if (!$("options").hidden && hits === POOL) return closeList(); $("guess").focus({ preventScroll: true }); renderList(POOL); };
+$("show-all").onclick = () => { if (!$("options").hidden && hits === pool()) return closeList(); $("guess").focus({ preventScroll: true }); renderList(pool()); };
 
 /* ---- share, dialogs ---- */
 $("share").onclick = async () => {
