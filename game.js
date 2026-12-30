@@ -152,11 +152,14 @@ $("form").onsubmit = e => {
 };
 $("skip").onclick = () => play({ r: "skip" });
 const toToday = () => { loadDaily(); setView("game"); scrollTo({ top: 0 }); };
+/* The header button. If today's case is already on screen, it only scrolls to the top, so a half-typed guess stays. */
+const goToday = () => { if (!practice && $("hub").hidden && dayNow() === day) return scrollTo({ top: 0 }); toToday(); };
 $("practice").onclick = () => (practice ? loadPractice() : openHub());
 $("open-practice").onclick = openHub;
 $("pick-topic").onclick = openHub;
 $("to-today").onclick = toToday;
 $("hub-back").onclick = toToday;
+$("open-today").onclick = goToday;
 
 /* ---- suggestions ---- */
 let hits = [], cur = -1;
