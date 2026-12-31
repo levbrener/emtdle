@@ -21,6 +21,49 @@ const decoyEntries = Object.entries(DECOYS).flatMap(([sys, l]) => l.map(name => 
 const DAILY_POOL = withKeys([...CASES.map(c => ({ name: c.dx, sys: c.sys, aka: c.aka })), ...decoyEntries]);
 const PRACTICE_POOL = withKeys([...BANK.map(c => ({ name: c.dx, sys: c.sys, aka: c.aka })), ...decoyEntries]);
 const pool = () => practice ? PRACTICE_POOL : DAILY_POOL;
+/* The arrow button lists only these common diagnoses, so the list stays short. Typing still searches the full pool.
+   Practice uses bank names only, since bank names are never daily answers. */
+const SHORT_DAILY = new Set([
+  "Asthma attack", "COPD exacerbation", "Pulmonary embolism", "Spontaneous pneumothorax",
+  "Foreign body airway obstruction", "Hypoglycemia", "Diabetic ketoacidosis",
+  "Hyperosmolar hyperglycemic syndrome", "Hyperkalemia", "Addisonian crisis", "Tension pneumothorax",
+  "Femur fracture", "Cervical spine fracture", "Hip fracture", "Gunshot wound to the chest",
+  "Opioid overdose", "Carbon monoxide poisoning", "Alcohol withdrawal", "Stimulant overdose",
+  "Acetaminophen overdose", "Ectopic pregnancy", "Placental abruption", "Eclampsia", "Imminent delivery",
+  "Postpartum hemorrhage", "Heat stroke", "Hypothermia", "Drowning", "Frostbite", "Heat exhaustion",
+  "Acute myocardial infarction", "Congestive heart failure", "Aortic dissection", "Ventricular tachycardia",
+  "Rapid atrial fibrillation", "Ischemic stroke", "Hemorrhagic stroke", "Status epilepticus",
+  "Febrile seizure", "Concussion", "Anaphylaxis", "Angioedema", "Stevens-Johnson syndrome",
+  "Penicillin allergic reaction", "Appendicitis", "Bowel obstruction", "Upper gastrointestinal bleed",
+  "Pancreatitis", "Cholecystitis", "Sepsis", "Meningitis", "Pneumonia", "Influenza", "Necrotizing fasciitis",
+  "Testicular torsion", "Kidney stones", "Acute urinary retention", "Pyelonephritis",
+  "Urinary tract infection", "Hyperventilation syndrome", "Acute delirium", "Self-harm crisis",
+  "Opioid withdrawal", "Acute stress reaction", "Sickle cell crisis", "Acute chest syndrome",
+  "Febrile neutropenia", "Thrombocytopenia", "Bleeding disorder"
+]);
+const SHORT_PRACTICE = new Set([
+  "Nursemaid's elbow", "Supracondylar humerus fracture", "Achilles tendon rupture", "Broken toe",
+  "Cellulitis", "Rotavirus infection", "Gas gangrene", "Alcoholic ketoacidosis", "Peptic ulcer disease",
+  "Cirrhosis", "Childhood nosebleed", "First-degree heart block", "Opioid pulmonary edema",
+  "Benign prostatic hyperplasia", "Chronic kidney disease", "Postpartum depression", "Bacterial vaginosis",
+  "Chemical nerve agent poisoning", "Systemic lupus erythematosus", "Erythema multiforme",
+  "Borderline personality crisis", "Major depression with psychotic features", "Brief psychotic disorder",
+  "Binge eating disorder", "Heat syncope", "Africanized bee attack", "Rattlesnake envenomation",
+  "Smoke inhalation injury", "Greenstick fracture", "Swimmer's ear", "Fifth disease",
+  "Type 1 diabetes in a child", "Goiter", "Adrenal adenoma", "Hypermagnesemia", "Infant reflux",
+  "Diverticular abscess", "Lactose intolerance", "Infant botulism", "Spinal stenosis", "Carotid stenosis",
+  "Chronic fatigue syndrome", "Radial nerve injury", "Iron overload", "Myeloproliferative disorder",
+  "Protein C deficiency", "Lymphocytic leukemia", "Left ventricular thrombus", "Junctional escape rhythm",
+  "Coronary vasospasm", "Postpartum chest pain", "Pneumoconiosis", "Allergic alveolitis",
+  "Pleural thickening", "Chronic cough from reflux", "Painful bladder syndrome", "Testicular mass",
+  "Kidney artery narrowing", "Ovarian mass", "Endometrial hyperplasia", "Gestational thrombocytopenia",
+  "Wild mushroom poisoning", "Foxglove poisoning", "Jimsonweed poisoning", "Antimalarial overdose",
+  "Polymyositis", "Sjögren syndrome", "Red meat allergy", "Dissociative identity disorder",
+  "Oxygen toxicity"
+]);
+const BROWSE_DAILY = DAILY_POOL.filter(p => SHORT_DAILY.has(p.name));
+const BROWSE_PRACTICE = PRACTICE_POOL.filter(p => SHORT_PRACTICE.has(p.name));
+const browse = () => (practice ? BROWSE_PRACTICE : BROWSE_DAILY);
 const exact = q => pool().find(p => p.keys.includes(norm(q)));
 function search(q) {
   const n = norm(q); if (!n) return [];
@@ -170,7 +213,7 @@ function closeList() { $("options").hidden = true; $("guess").setAttribute("aria
 function renderList(list) {
   hits = list; cur = -1;
   $("options").replaceChildren(...hits.map((p, i) => { const li = el("li", p.name); li.id = "opt" + i; li.setAttribute("role", "option"); return li; }));
-  $("options").hidden = false; $("guess").setAttribute("aria-expanded", "true"); $("show-all").setAttribute("aria-expanded", String(list === pool())); mark();
+  $("options").hidden = false; $("guess").setAttribute("aria-expanded", "true"); $("show-all").setAttribute("aria-expanded", String(list === browse())); mark();
 }
 function openList() {
   const list = search($("guess").value); if (!list.length) return closeList();
@@ -192,9 +235,9 @@ $("guess").onkeydown = e => {
 };
 $("options").onpointerdown = e => e.preventDefault();
 $("options").onclick = e => { const li = e.target.closest("li"); if (li) { pick(+li.id.slice(3)); $("guess").focus({ preventScroll: true }); } };
-/* The arrow at the end of the box lists every diagnosis, or closes that list if it is already open. */
+/* The arrow at the end of the box lists the short list of common diagnoses, or closes that list if it is already open. */
 $("show-all").onpointerdown = $("show-all").onmousedown = e => e.preventDefault();
-$("show-all").onclick = () => { if (!$("options").hidden && hits === pool()) return closeList(); $("guess").focus({ preventScroll: true }); renderList(pool()); };
+$("show-all").onclick = () => { if (!$("options").hidden && hits === browse()) return closeList(); $("guess").focus({ preventScroll: true }); renderList(browse()); };
 
 /* ---- share, dialogs ---- */
 $("share").onclick = async () => {

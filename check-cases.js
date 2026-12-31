@@ -5,6 +5,11 @@ const { BANK } = require("./bank.js");
 const errs = [];
 // Common diagnoses that appear twice in CASES on purpose. Each must keep the same sys.
 const REPEATS = new Set(["Hypoglycemia", "Opioid overdose", "Pulmonary embolism", "Carbon monoxide poisoning", "Anaphylaxis", "Ischemic stroke"]);
+// Two daily diagnoses are also accepted as answers for one practice case. These are the only names allowed to be shared that way.
+const SHARED_IN_PRACTICE = new Map([
+  ["organophosphate poisoning", "Chemical nerve agent poisoning"],
+  ["pesticide poisoning", "Chemical nerve agent poisoning"],
+]);
 const ageOf = x => /month|week/.test(x.pt) ? 0 : parseInt(x.pt, 10);
 
 const owner = new Map();   // lowercased name -> the diagnosis that owns it
@@ -18,8 +23,11 @@ function checkCase(c) {
   if (c.f?.length !== 6) errs.push(`${c.dx}: needs exactly 6 findings`);
   if (new Set(c.f).size !== c.f.length) errs.push(`${c.dx}: repeated finding`);
   if (!DECOYS[c.sys]) errs.push(`${c.dx}: unknown system ${c.sys}`);
+  const practice = BANK.includes(c);
   for (const n of [c.dx, ...c.aka]) {
-    claim(n, c.dx);
+    const shared = practice ? SHARED_IN_PRACTICE.get(n.toLowerCase()) : undefined;
+    if (shared === undefined) claim(n, c.dx);
+    else if (shared !== c.dx) errs.push(`${c.dx}: "${n}" may only be a practice answer for ${shared}`);
     if (n.length > 3 && c.f.join(" ").toLowerCase().includes(n.toLowerCase())) errs.push(`${c.dx}: a finding gives away "${n}"`);
   }
 }

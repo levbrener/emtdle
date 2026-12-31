@@ -30,7 +30,7 @@ Open `index.html` in a browser.
 2. Write exactly six findings, vaguest first and most telling last.
 3. Run `node check-cases.js`.
 
-A diagnosis must be unique across `CASES` and `BANK`, including its other names. The only exceptions are a few common diagnoses that repeat in `CASES` on purpose, and those must keep the same body system. `check-cases.js` enforces these rules, and it also checks that no finding gives away the answer.
+A diagnosis must be unique across `CASES` and `BANK`, including its other names. The exceptions are a few common diagnoses that repeat in `CASES` on purpose, which must keep the same body system, and the practice case `Chemical nerve agent poisoning`, which also accepts the daily names `organophosphate poisoning` and `pesticide poisoning` as answers. `check-cases.js` enforces these rules, and it also checks that no finding gives away the answer.
 
 ## Hosting
 
