@@ -26,40 +26,40 @@ const pool = () => practice ? PRACTICE_POOL : DAILY_POOL;
 const SHORT_DAILY = new Set([
   "Asthma attack", "COPD exacerbation", "Pulmonary embolism", "Spontaneous pneumothorax",
   "Foreign body airway obstruction", "Hypoglycemia", "Diabetic ketoacidosis",
-  "Hyperosmolar hyperglycemic syndrome", "Hyperkalemia", "Addisonian crisis", "Tension pneumothorax",
+  "Hyperosmolar hyperglycemic syndrome", "Hyperkalemia", "Insulin pump malfunction", "Tension pneumothorax",
   "Femur fracture", "Cervical spine fracture", "Hip fracture", "Gunshot wound to the chest",
   "Opioid overdose", "Carbon monoxide poisoning", "Alcohol withdrawal", "Stimulant overdose",
-  "Acetaminophen overdose", "Ectopic pregnancy", "Placental abruption", "Eclampsia", "Imminent delivery",
+  "Acetaminophen overdose", "Ectopic pregnancy", "Placental abruption", "Eclampsia", "Early rupture of membranes",
   "Postpartum hemorrhage", "Heat stroke", "Hypothermia", "Drowning", "Frostbite", "Heat exhaustion",
   "Acute myocardial infarction", "Congestive heart failure", "Aortic dissection", "Ventricular tachycardia",
-  "Rapid atrial fibrillation", "Ischemic stroke", "Hemorrhagic stroke", "Status epilepticus",
+  "Anxiety racing heart", "Ischemic stroke", "Hemorrhagic stroke", "Status epilepticus",
   "Febrile seizure", "Concussion", "Anaphylaxis", "Angioedema", "Stevens-Johnson syndrome",
   "Penicillin allergic reaction", "Appendicitis", "Bowel obstruction", "Upper gastrointestinal bleed",
   "Pancreatitis", "Cholecystitis", "Sepsis", "Meningitis", "Pneumonia", "Influenza", "Necrotizing fasciitis",
   "Testicular torsion", "Kidney stones", "Acute urinary retention", "Pyelonephritis",
-  "Urinary tract infection", "Hyperventilation syndrome", "Acute delirium", "Self-harm crisis",
+  "Urinary tract infection", "Hyperventilation syndrome", "Autism-related meltdown", "Suicidal ideation",
   "Opioid withdrawal", "Acute stress reaction", "Sickle cell crisis", "Acute chest syndrome",
-  "Febrile neutropenia", "Thrombocytopenia", "Bleeding disorder"
+  "Infection after chemotherapy", "Thrombocytopenia", "Bleeding disorder"
 ]);
 const SHORT_PRACTICE = new Set([
-  "Nursemaid's elbow", "Supracondylar humerus fracture", "Achilles tendon rupture", "Broken toe",
+  "Nursemaid's elbow", "Toddler's fracture", "Achilles tendon rupture", "Broken toe",
   "Cellulitis", "Rotavirus infection", "Gas gangrene", "Alcoholic ketoacidosis", "Peptic ulcer disease",
-  "Cirrhosis", "Childhood nosebleed", "First-degree heart block", "Opioid pulmonary edema",
+  "Cirrhosis", "Iron deficiency in a child", "First-degree heart block", "Opioid pulmonary edema",
   "Benign prostatic hyperplasia", "Chronic kidney disease", "Postpartum depression", "Bacterial vaginosis",
-  "Chemical nerve agent poisoning", "Systemic lupus erythematosus", "Erythema multiforme",
-  "Borderline personality crisis", "Major depression with psychotic features", "Brief psychotic disorder",
-  "Binge eating disorder", "Heat syncope", "Africanized bee attack", "Rattlesnake envenomation",
+  "Chemical nerve agent poisoning", "Systemic lupus erythematosus", "Target-shaped rash",
+  "Borderline personality crisis", "Major depression with psychotic features", "Stress-induced psychosis",
+  "Binge eating disorder", "Heat syncope", "Several bee stings", "Rattlesnake envenomation",
   "Smoke inhalation injury", "Greenstick fracture", "Swimmer's ear", "Fifth disease",
-  "Type 1 diabetes in a child", "Goiter", "Adrenal adenoma", "Hypermagnesemia", "Infant reflux",
-  "Diverticular abscess", "Lactose intolerance", "Infant botulism", "Spinal stenosis", "Carotid stenosis",
-  "Chronic fatigue syndrome", "Radial nerve injury", "Iron overload", "Myeloproliferative disorder",
-  "Protein C deficiency", "Lymphocytic leukemia", "Left ventricular thrombus", "Junctional escape rhythm",
-  "Coronary vasospasm", "Postpartum chest pain", "Pneumoconiosis", "Allergic alveolitis",
-  "Pleural thickening", "Chronic cough from reflux", "Painful bladder syndrome", "Testicular mass",
-  "Kidney artery narrowing", "Ovarian mass", "Endometrial hyperplasia", "Gestational thrombocytopenia",
-  "Wild mushroom poisoning", "Foxglove poisoning", "Jimsonweed poisoning", "Antimalarial overdose",
-  "Polymyositis", "Sjögren syndrome", "Red meat allergy", "Dissociative identity disorder",
-  "Oxygen toxicity"
+  "Type 1 diabetes in a child", "Hashimoto thyroiditis", "Adrenal crisis", "Magnesium overdose", "Infant reflux",
+  "Abdominal infection after surgery", "Lactose intolerance", "Childhood tic disorder", "Spinal stenosis", "Seizure after a head injury",
+  "Post-viral fatigue", "Wrist drop", "Iron buildup from transfusions", "Multiple myeloma",
+  "Blood clotting tendency", "Chronic leukemia", "Blood clot in the heart", "Heart block after heart surgery",
+  "Coronary artery spasm", "Heart failure after pregnancy", "Black lung disease", "Vaping lung injury",
+  "Sarcoidosis", "Reflux cough", "Chronic pelvic pain", "Testicular cancer",
+  "Kidney-related high blood pressure", "Ovarian cancer", "Breast cancer", "Urine infection in pregnancy",
+  "Mushroom poisoning", "Poisonous plant ingestion", "Anticholinergic poisoning", "Antibiotic overdose",
+  "Autoimmune muscle weakness", "Autoimmune dry eyes and mouth", "Red meat allergy", "Dissociative identity disorder",
+  "Diving ear injury"
 ]);
 const BROWSE_DAILY = DAILY_POOL.filter(p => SHORT_DAILY.has(p.name));
 const BROWSE_PRACTICE = PRACTICE_POOL.filter(p => SHORT_PRACTICE.has(p.name));
@@ -94,7 +94,8 @@ const resetInput = () => { $("guess").value = ""; closeList(); say(""); };
    "Children and teens" is every patient under 18; each body system is its adult (18+) cases. */
 const PEDS = "Children and teens";  /* topic for patients under 18 */
 let topic = "";                     /* "" means all topics */
-const ageOf = x => /month|week/.test(x.pt) ? 0 : parseInt(x.pt, 10);
+/* Read the leading age only, so "61-year-old man, two weeks after surgery" counts as an adult. */
+const ageOf = x => { const m = /^(\d+)-(year|month|week|day)/.exec(x.pt); return !m ? NaN : m[2] === "year" ? +m[1] : 0; };
 const inTopic = (x, t) => !t ? true : t === PEDS ? ageOf(x) < 18 : ageOf(x) >= 18 && x.sys === t;
 const bankPool = t => BANK.map((x, i) => i).filter(i => inTopic(BANK[i], t));
 /* The Practice screen (#hub) takes the place of the case while it is open. */
